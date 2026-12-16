@@ -1,0 +1,2 @@
+import { paidHandler, baseGas } from "./_lib.js";
+export default paidHandler({ path: "/gas", name: "Zuhri Base Gas Check", description: "Live Base mainnet gas price in gwei with current block and estimated transfer cost. 0.01 USDC per call on Base.", example: { chain: "Base", chainId: 8453, block: 39000000, gasPrice_gwei: 0.005, transfer_cost_usd_at_3000eth: 0.000315, ts: "2026-12-16T11:00:00.000Z" } }, async () => baseGas());

@@ -60,3 +60,48 @@ export async function prices(symbol) {
     spread_pct: vals.length > 1 ? ((Math.max(...vals) - Math.min(...vals)) / Math.min(...vals)) * 100 : null,
     ts: new Date().toISOString() };
 }
+
+export function offerFor(base, cfg) {
+  const o = offer(base);
+  o.resource = { url: `${base}${cfg.path}`, description: cfg.description, mimeType: "application/json", serviceName: cfg.name };
+  o.extensions = { bazaar: { info: { input: { type: "http", method: "GET", queryParams: cfg.queryParams || {} }, output: { type: "json", example: cfg.example } } } };
+  return o;
+}
+export function paidHandler(cfg, fn) {
+  return async function handler(req, res) {
+    cors(res);
+    if (req.method === "OPTIONS") return res.status(204).end();
+    const base = baseOf(req);
+    const sig = req.headers["payment-signature"];
+    if (!sig) {
+      const o = offerFor(base, cfg);
+      res.setHeader("PAYMENT-REQUIRED", Buffer.from(JSON.stringify(o)).toString("base64"));
+      return res.status(402).json(o);
+    }
+    let payment;
+    try { payment = JSON.parse(Buffer.from(sig, "base64").toString()); }
+    catch { return res.status(400).json({ error: "Invalid payment" }); }
+    const body = { x402Version: 2, paymentPayload: payment, paymentRequirements: offerFor(base, cfg).accepts[0] };
+    const headers = { "content-type": "application/json" };
+    try {
+      const verify = await (await fetch(`${facilitator}/verify`, { method: "POST", headers, body: JSON.stringify(body) })).json();
+      if (!verify.isValid) return res.status(402).json({ error: "Payment verification failed" });
+      const settle = await (await fetch(`${facilitator}/settle`, { method: "POST", headers, body: JSON.stringify(body) })).json();
+      if (!settle.success) return res.status(502).json({ error: "Payment settlement failed" });
+      res.setHeader("PAYMENT-RESPONSE", Buffer.from(JSON.stringify(settle)).toString("base64"));
+      return res.status(200).json(await fn(req));
+    } catch { return res.status(502).json({ error: "Facilitator error" }); }
+  };
+}
+export async function baseGas() {
+  const rpc = "https://mainnet.base.org";
+  const call = async (method, params = []) => (await (await fetch(rpc, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }), signal: AbortSignal.timeout(8000) })).json()).result;
+  const [gasPrice, block] = await Promise.all([call("eth_gasPrice"), call("eth_blockNumber")]);
+  const gwei = Number(BigInt(gasPrice)) / 1e9;
+  return { chain: "Base", chainId: 8453, block: Number(BigInt(block)), gasPrice_gwei: gwei, transfer_cost_usd_at_3000eth: (gwei * 21000 * 3000) / 1e9, ts: new Date().toISOString() };
+}
+export async function kurs() {
+  const r = await fetch("https://open.er-api.com/v6/latest/USD", { signal: AbortSignal.timeout(8000) });
+  const j = await r.json();
+  return { pair: "USD/IDR", rate: j.rates?.IDR ?? null, source: "open.er-api.com", updated: j.time_last_update_utc ?? null, ts: new Date().toISOString() };
+}
