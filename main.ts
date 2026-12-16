@@ -1,5 +1,5 @@
 // Zuhri Price Check API — x402 v2 paid endpoint (Deno Deploy).
-const payTo = "0xcB95894C86E90DF416eD57Ce748C16340d67F9e6";
+const payTo = "0xe970b0c969093bd4ad1e29437af474539e48da94";
 const facilitator = "https://x402.org/facilitator";
 
 function offer(base: string) {

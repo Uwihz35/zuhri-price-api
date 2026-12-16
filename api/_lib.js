@@ -1,4 +1,4 @@
-export const payTo = "0xcB95894C86E90DF416eD57Ce748C16340d67F9e6";
+export const payTo = "0xe970b0c969093bd4ad1e29437af474539e48da94";
 export const facilitator = "https://x402.org/facilitator";
 export function offer(base) {
   return {
