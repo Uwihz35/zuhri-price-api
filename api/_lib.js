@@ -15,6 +15,20 @@ export function offer(base) {
       asset: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
       payTo, maxTimeoutSeconds: 120, extra: { name: "USD Coin", version: "2" },
     }],
+    extensions: {
+      bazaar: {
+        info: {
+          input: {
+            type: "http", method: "GET",
+            queryParams: { symbol: { type: "string", enum: ["BTC", "ETH", "SOL"], default: "BTC", description: "Crypto symbol to price-check" } },
+          },
+          output: {
+            type: "json",
+            example: { symbol: "BTC", pair: "BTC/USD", sources: { coingecko: 97000.1, coinbase: 96980.5, binance: 97010.2 }, average: 96996.9, spread_pct: 0.03, ts: "2026-12-16T05:00:00.000Z" },
+          },
+        },
+      },
+    },
   };
 }
 export function cors(res) {
